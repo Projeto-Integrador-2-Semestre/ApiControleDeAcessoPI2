@@ -40,6 +40,14 @@ public class PessoaRepository {
                 .toList();
     }
 
+    public List<PessoaResumoDTO> findAllResumoByStatus(String status) {
+        return d1.query(SELECT_RESUMO
+                        + " WHERE LOWER(CASE WHEN status IS NULL OR TRIM(status) = '' THEN 'liberado' ELSE status END) = ?"
+                        + " ORDER BY nome", status).stream()
+                .map(PessoaRepository::mapearResumo)
+                .toList();
+    }
+
     public Optional<PessoaResumoDTO> findResumoById(String cpf) {
         return d1.query(SELECT_RESUMO + " WHERE cpf = ?", cpf).stream()
                 .findFirst().map(PessoaRepository::mapearResumo);

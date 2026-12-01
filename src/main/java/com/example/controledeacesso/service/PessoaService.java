@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
@@ -125,6 +126,48 @@ public class PessoaService {
 
     public List<PessoaResumoDTO> listarPessoasResumo() {
         return pessoaRepository.findAllResumo();
+    }
+
+    public byte[] exportarPessoasCsv(String statusInformado) {
+        List<PessoaResumoDTO> pessoas;
+        if (statusInformado == null || statusInformado.isBlank()) {
+            pessoas = listarPessoasResumo();
+        } else {
+            StatusPessoa status;
+            try {
+                status = StatusPessoa.deTexto(statusInformado);
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "status deve ser 'liberado' ou 'bloqueado'.");
+            }
+            pessoas = pessoaRepository.findAllResumoByStatus(status.valorBanco());
+        }
+
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        adicionarLinhaCsv(csv, "CPF", "Nome", "Possui foto", "Status", "Motivo do bloqueio", "Data de cadastro");
+
+        for (PessoaResumoDTO pessoa : pessoas) {
+            adicionarLinhaCsv(csv, pessoa.cpf(), pessoa.nome(), pessoa.possuiFoto() ? "Sim" : "Não",
+                    pessoa.status(), pessoa.motivoBloqueio(),
+                    pessoa.dataCadastro() == null ? null : pessoa.dataCadastro().toString());
+        }
+
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void adicionarLinhaCsv(StringBuilder csv, String... valores) {
+        for (int i = 0; i < valores.length; i++) {
+            if (i > 0) {
+                csv.append(';');
+            }
+
+            String valor = valores[i] == null ? "" : valores[i];
+            if (!valor.isEmpty() && "=+-@".indexOf(valor.charAt(0)) >= 0) {
+                valor = "'" + valor;
+            }
+            csv.append('"').append(valor.replace("\"", "\"\"")).append('"');
+        }
+        csv.append("\r\n");
     }
 
     /** O banco guarda o CPF so com digitos (a face_api usa esse valor nos logs). */

@@ -64,6 +64,7 @@ Content-Type: application/json
 | POST | `/auth/login` | Login (aberto). 400 sem usuario/senha, 401 se errar |
 | GET | `/auth/me` | Quem esta logado (serve para conferir se o token ainda vale) |
 | GET | `/pessoa/listar?foto=false` | Lista pessoas (`foto=false` nao envia a foto base64) |
+| GET | `/pessoa/exportar?status=bloqueado\|liberado` | Baixa pessoas em CSV; sem `status`, exporta todas |
 | GET | `/pessoa/{cpf}` | Busca uma pessoa (CPF com ou sem pontuacao). 404 se nao existir |
 | POST | `/pessoa/cadastro` | Cadastro multipart (`cpf`, `nome`, `foto`). 400 dados invalidos, 409 CPF ja existe |
 | PUT | `/pessoa/atualizar` | Atualiza nome e, se vier, a foto (multipart `cpf`, `nome`, `foto`). 400 sem nome, 404 CPF inexistente |
