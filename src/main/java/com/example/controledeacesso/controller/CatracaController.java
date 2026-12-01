@@ -9,9 +9,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,6 +29,7 @@ public class CatracaController {
     private final LiberacaoService liberacaoService;
     private final TelemetriaService telemetria;
 
+    /** Lista as estacoes (id, nome, local). Aberta: o tablet usa para escolher a estacao dele. */
     @GetMapping
     public List<Catraca> listar() {
         return liberacaoService.listarCatracas();
@@ -36,6 +39,20 @@ public class CatracaController {
     public ResponseEntity<Catraca> cadastrar(@RequestBody Catraca catraca) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(liberacaoService.cadastrarCatraca(catraca.nome(), catraca.local()));
+    }
+
+    /** Painel: edita nome e local da estacao. */
+    @PutMapping("/{id}")
+    public Catraca atualizar(@PathVariable Long id, @RequestBody Catraca catraca) {
+        return liberacaoService.atualizarCatraca(id, catraca.nome(), catraca.local());
+    }
+
+    /** Painel: exclui a estacao (e o historico de liberacoes manuais dela). */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        liberacaoService.excluirCatraca(id);
+        telemetria.esquecer(id);
+        return ResponseEntity.noContent().build();
     }
 
     /** Front-end: libera manualmente a catraca. O tablet dela mostra "ACESSO LIBERADO" em ~2 s. */

@@ -13,8 +13,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Cria (se nao existirem) as tabelas que esta API controla e cadastra as catracas padrao
- * quando a tabela estiver vazia. As tabelas pessoa/logs seguem em db/schema.sql, mas as colunas
+ * Cria (se nao existirem) as tabelas que esta API controla. As estacoes (tabela catraca) sao
+ * cadastradas pelo painel. As tabelas pessoa/logs seguem em db/schema.sql, mas as colunas
  * novas delas (status, motivo_bloqueio, data_cadastro, catraca_id) sao adicionadas aqui, sem
  * apagar nenhum dado (ver {@link #COLUNAS_NOVAS}).
  * Desative com cloudflare.d1.criar-tabelas=false.
@@ -68,12 +68,6 @@ public class D1SchemaInitializer implements ApplicationRunner {
             new String[]{"logs", "catraca_id", "INTEGER"}
     );
 
-    static final List<String[]> CATRACAS_PADRAO = List.of(
-            new String[]{"Catraca 01", "Portaria Principal (Entrada A)"},
-            new String[]{"Catraca 02", "Portaria Principal (Entrada B)"},
-            new String[]{"Catraca 03", "Portão Docentes / Administrativo"},
-            new String[]{"Catraca 04", "Acesso Oficinas / Metalmecânica"}
-    );
 
     private final D1Client d1;
     private final CloudflareD1Properties props;
@@ -90,12 +84,6 @@ public class D1SchemaInitializer implements ApplicationRunner {
         }
         DDL.forEach(d1::query);
         migrarColunas();
-
-        Object total = d1.query("SELECT COUNT(*) AS total FROM catraca").get(0).get("total");
-        if (total instanceof Number n && n.intValue() == 0) {
-            CATRACAS_PADRAO.forEach(c -> d1.query("INSERT INTO catraca (nome, local) VALUES (?, ?)", c[0], c[1]));
-            log.info("Cadastradas {} catracas padrão.", CATRACAS_PADRAO.size());
-        }
     }
 
     void migrarColunas() {

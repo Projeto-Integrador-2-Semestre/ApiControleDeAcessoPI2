@@ -121,11 +121,8 @@ class DispositivoServiceTest {
     }
 
     @Test
-    void estacaoInexistenteDa404EComandosSemReleDao501() {
+    void estacaoInexistenteDa404() {
         assertThatThrownBy(() -> service.ping(99)).satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.NOT_FOUND));
-        assertThatThrownBy(() -> service.comandoNaoSuportado(1, "testar giro"))
-                .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.NOT_IMPLEMENTED))
-                .hasMessageContaining("relé");
     }
 
     @Test

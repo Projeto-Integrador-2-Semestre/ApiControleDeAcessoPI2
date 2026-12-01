@@ -48,6 +48,11 @@ public class LiberacaoRepository {
                 .map(LiberacaoRepository::mapear).toList();
     }
 
+    /** Apaga o historico de liberacoes de uma estacao (usado ao excluir a estacao). */
+    public void deleteByCatraca(long catracaId) {
+        d1.update("DELETE FROM liberacao_catraca WHERE catraca_id = ?", catracaId);
+    }
+
     public List<Liberacao> findRecentesDaCatraca(long catracaId, int limite) {
         return d1.query(SELECT + " WHERE lc.catraca_id = ? ORDER BY lc.id DESC LIMIT ?", catracaId, limite).stream()
                 .map(LiberacaoRepository::mapear).toList();

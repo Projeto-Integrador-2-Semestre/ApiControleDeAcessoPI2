@@ -25,6 +25,7 @@ import java.io.IOException;
  *  - POST /auth/login (e onde o token e obtido);
  *  - POST /catracas/{id}/liberacao/confirmar (consulta do tablet; ele so recebe a liberacao que o
  *    operador ja pediu logado, nao consegue abrir a catraca sozinho);
+ *  - GET /catracas (so id, nome e local das estacoes, para escolher a estacao no tablet);
  *  - OPTIONS (preflight do CORS).
  * Todo o resto (/pessoa, /logs, /catracas...) exige login.
  *
@@ -60,6 +61,7 @@ public class SecurityConfig {
                         .requestMatchers("/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/catracas/*/liberacao/confirmar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/catracas").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.decoder(tokens.decoder()))
