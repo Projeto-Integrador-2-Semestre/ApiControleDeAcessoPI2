@@ -35,14 +35,14 @@ public class PessoaController {
     }
 
     @GetMapping(value = "/exportar", produces = "text/csv")
-    public ResponseEntity<byte[]> exportarPessoasCsv() {
+    public ResponseEntity<byte[]> exportarPessoasCsv(@RequestParam(required = false) String status) {
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header("Content-Disposition", ContentDisposition.attachment()
                         .filename("pessoas.csv")
                         .build()
                         .toString())
-                .body(pessoaService.exportarPessoasCsv());
+                .body(pessoaService.exportarPessoasCsv(status));
     }
 
     @GetMapping("/{cpf}")

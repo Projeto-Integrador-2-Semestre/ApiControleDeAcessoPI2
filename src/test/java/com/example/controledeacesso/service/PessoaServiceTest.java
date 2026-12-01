@@ -173,7 +173,7 @@ class PessoaServiceTest {
                 new PessoaResumoDTO("12345678901", "João", false, "liberado", null, null)
         ));
 
-        String csv = new String(service.exportarPessoasCsv(), StandardCharsets.UTF_8);
+        String csv = new String(service.exportarPessoasCsv(null), StandardCharsets.UTF_8);
 
         assertThat(csv).startsWith("\uFEFF\"CPF\";\"Nome\";\"Possui foto\";\"Status\";\"Motivo do bloqueio\";\"Data de cadastro\"\r\n");
         assertThat(csv).contains("\"47811936844\";\"Maria; \"\"Silva\"\"\";\"Sim\";\"bloqueado\";\"'=2+2\";\"2026-11-26T15:30:00Z\"\r\n");
@@ -181,4 +181,25 @@ class PessoaServiceTest {
         verify(repo).findAllResumo();
     }
 
+    @Test
+    void exportacaoCsvFiltraPeloStatus() {
+        when(repo.findAllResumoByStatus("bloqueado")).thenReturn(List.of(
+                new PessoaResumoDTO(CPF, "Maria", true, "bloqueado", "Matrícula suspensa", AGORA)
+        ));
+
+        String csv = new String(service.exportarPessoasCsv("BLOQUEADO"), StandardCharsets.UTF_8);
+
+        assertThat(csv).contains("\"47811936844\";\"Maria\";\"Sim\";\"bloqueado\"");
+        verify(repo).findAllResumoByStatus("bloqueado");
+        verify(repo, never()).findAllResumo();
+    }
+
+    @Test
+    void exportacaoCsvComStatusInvalidoDa400() {
+        assertThatThrownBy(() -> service.exportarPessoasCsv("pendente"))
+                .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.BAD_REQUEST))
+                .hasMessageContaining("status deve ser 'liberado' ou 'bloqueado'.");
+        verify(repo, never()).findAllResumo();
+        verify(repo, never()).findAllResumoByStatus(anyString());
+    }
 }

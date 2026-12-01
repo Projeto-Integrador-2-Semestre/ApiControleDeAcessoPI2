@@ -128,11 +128,25 @@ public class PessoaService {
         return pessoaRepository.findAllResumo();
     }
 
-    public byte[] exportarPessoasCsv() {
+    public byte[] exportarPessoasCsv(String statusInformado) {
+        List<PessoaResumoDTO> pessoas;
+        if (statusInformado == null || statusInformado.isBlank()) {
+            pessoas = listarPessoasResumo();
+        } else {
+            StatusPessoa status;
+            try {
+                status = StatusPessoa.deTexto(statusInformado);
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "status deve ser 'liberado' ou 'bloqueado'.");
+            }
+            pessoas = pessoaRepository.findAllResumoByStatus(status.valorBanco());
+        }
+
         StringBuilder csv = new StringBuilder("\uFEFF");
         adicionarLinhaCsv(csv, "CPF", "Nome", "Possui foto", "Status", "Motivo do bloqueio", "Data de cadastro");
 
-        for (PessoaResumoDTO pessoa : listarPessoasResumo()) {
+        for (PessoaResumoDTO pessoa : pessoas) {
             adicionarLinhaCsv(csv, pessoa.cpf(), pessoa.nome(), pessoa.possuiFoto() ? "Sim" : "Não",
                     pessoa.status(), pessoa.motivoBloqueio(),
                     pessoa.dataCadastro() == null ? null : pessoa.dataCadastro().toString());
