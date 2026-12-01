@@ -6,12 +6,15 @@ import com.example.controledeacesso.dto.PessoaResumoDTO;
 import com.example.controledeacesso.entity.Pessoa;
 import com.example.controledeacesso.service.PessoaService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -29,6 +32,17 @@ public class PessoaController {
     @GetMapping("/listar")
     public List<?> listarPessoas(@RequestParam(defaultValue = "true") boolean foto) {
         return foto ? pessoaService.listarPessoas() : pessoaService.listarPessoasResumo();
+    }
+
+    @GetMapping(value = "/exportar", produces = "text/csv")
+    public ResponseEntity<byte[]> exportarPessoasCsv() {
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header("Content-Disposition", ContentDisposition.attachment()
+                        .filename("pessoas.csv")
+                        .build()
+                        .toString())
+                .body(pessoaService.exportarPessoasCsv());
     }
 
     @GetMapping("/{cpf}")
