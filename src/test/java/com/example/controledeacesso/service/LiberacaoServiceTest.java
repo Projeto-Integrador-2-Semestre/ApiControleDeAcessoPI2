@@ -47,6 +47,42 @@ class LiberacaoServiceTest {
     }
 
     @Test
+    void cadastroValidaNomeELimpaEspacos() {
+        when(catracas.save("Entrada A", null)).thenReturn(new Catraca(7L, "Entrada A", null));
+        assertThat(service.cadastrarCatraca("  Entrada A ", "   ").id()).isEqualTo(7L);
+
+        assertThatThrownBy(() -> service.cadastrarCatraca(" ", "Bloco 1"))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Informe o nome da estação.");
+        assertThatThrownBy(() -> service.cadastrarCatraca("x".repeat(61), null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("no máximo 60");
+    }
+
+    @Test
+    void edicaoDeEstacaoInexistenteDa404() {
+        when(catracas.update(eq(99L), any(), any())).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.atualizarCatraca(99L, "Nova", null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Estação não encontrada.");
+    }
+
+    @Test
+    void exclusaoDescartaLiberacaoPendenteEApagaHistorico() {
+        service.liberar(1L, "Operador", null);
+
+        service.excluirCatraca(1L);
+
+        verify(liberacoes).deleteByCatraca(1L);
+        verify(catracas).deleteById(1L);
+        // O tablet que ainda consultar com esse id nao recebe a liberacao que estava pendente
+        assertThat(service.confirmar(1L)).isEmpty();
+        assertThatThrownBy(() -> service.excluirCatraca(2L))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Estação não encontrada.");
+    }
+
+    @Test
     void tabletRecebeLiberacaoPendenteUmaUnicaVez() {
         Liberacao pedida = service.liberar(1L, "Operador", null);
         assertThat(pedida.status()).isEqualTo(Liberacao.PENDENTE);

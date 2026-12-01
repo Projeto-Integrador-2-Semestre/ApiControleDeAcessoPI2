@@ -33,6 +33,12 @@ public class CatracaRepository {
         return mapear(row);
     }
 
+    /** Atualiza nome e local; vazio se a estacao nao existir. */
+    public Optional<Catraca> update(Long id, String nome, String local) {
+        return d1.query("UPDATE catraca SET nome = ?, local = ? WHERE id = ? RETURNING id, nome, local",
+                nome, local, id).stream().findFirst().map(CatracaRepository::mapear);
+    }
+
     public void deleteById(Long id) {
         d1.update("DELETE FROM catraca WHERE id = ?", id);
     }
