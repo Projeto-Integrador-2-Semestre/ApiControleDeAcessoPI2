@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-/** Monitoramento das estacoes (catraca + totem) usado pela tela "Dispositivos & Catracas". */
+/** Monitoramento das estacoes (totem facial) usado pelo painel. O cadastro das estacoes fica em /catracas. */
 @RestController
 @RequestMapping("/dispositivos")
 @RequiredArgsConstructor
@@ -48,18 +48,6 @@ public class DispositivoController {
     @PostMapping("/estacoes/{id}/sincronizar-facial")
     public Map<String, Object> sincronizarFacial(@PathVariable long id) {
         return dispositivos.sincronizarFacial(id);
-    }
-
-    /** 501 por enquanto: depende do rele da catraca. */
-    @PostMapping("/estacoes/{id}/testar-giro")
-    public void testarGiro(@PathVariable long id) {
-        dispositivos.comandoNaoSuportado(id, "testar giro");
-    }
-
-    /** 501 por enquanto: o app do totem ainda nao recebe comandos remotos. */
-    @PostMapping("/estacoes/{id}/reiniciar")
-    public void reiniciar(@PathVariable long id) {
-        dispositivos.comandoNaoSuportado(id, "reiniciar");
     }
 
     @GetMapping("/bloqueio-geral")

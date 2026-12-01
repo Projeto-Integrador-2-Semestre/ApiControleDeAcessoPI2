@@ -12,8 +12,9 @@ acessado pela API REST do Cloudflare.
 As variaveis tambem podem ser definidas como variaveis de ambiente do sistema.
 O schema das tabelas esta em `db/schema.sql`.
 
-As tabelas `catraca` e `liberacao_catraca` sao criadas automaticamente na subida (com 4 catracas padrao
-quando a tabela estiver vazia). Desligue com `cloudflare.d1.criar-tabelas=false`.
+As tabelas `catraca` e `liberacao_catraca` sao criadas automaticamente na subida. Desligue com
+`cloudflare.d1.criar-tabelas=false`. Nao ha catraca fisica: cada linha de `catraca` e uma **estacao** (um totem
+facial) cadastrada pelo painel; o tablet escolhe a estacao dele pela lista `GET /catracas`.
 
 ## Variaveis de ambiente
 
@@ -39,7 +40,8 @@ O painel faz login em `POST /auth/login` e recebe um JWT. Todas as outras rotas 
 
 - `GET /health`;
 - `POST /auth/login`;
-- `POST /catracas/{id}/liberacao/confirmar` (consulta do tablet: ele so recebe uma liberacao que o operador ja pediu logado).
+- `POST /catracas/{id}/liberacao/confirmar` (consulta do tablet: ele so recebe uma liberacao que o operador ja pediu logado);
+- `GET /catracas` (so id, nome e local das estacoes, para o tablet escolher a dele).
 
 Sem token, ou com token vencido, a resposta e `401 {"detail": "Faça login para continuar."}`.
 
@@ -69,8 +71,10 @@ Content-Type: application/json
 | DELETE | `/pessoa/{cpf}` | Remove a pessoa. 404 se nao existir |
 | GET | `/logs?cpf=&tipo=entrada\|saida&de=&ate=&limite=` | Logs de entrada/saida (gravados pela face_api). `de`/`ate` em ISO 8601 com fuso |
 | GET | `/logs/{id}` e `/logs/pessoa/{cpf}` | Log por id / logs de uma pessoa |
-| GET | `/catracas` | Lista as catracas |
-| POST | `/catracas` | Cadastra catraca (`{"nome": "...", "local": "..."}`) |
+| GET | `/catracas` | Lista as estacoes (aberto, usado pelo tablet) |
+| POST | `/catracas` | Cadastra estacao (`{"nome": "...", "local": "..."}`; nome obrigatorio, ate 60 caracteres; local ate 120) |
+| PUT | `/catracas/{id}` | Edita nome e local da estacao |
+| DELETE | `/catracas/{id}` | Exclui a estacao e o historico de liberacoes dela (os logs de passagem continuam; o id nao e reaproveitado) |
 | POST | `/catracas/{id}/liberar` | Liberacao manual pedida pelo painel (`{"operador": "...", "motivo": "..."}`) |
 | POST | `/catracas/{id}/liberacao/confirmar` | Consulta do tablet (aberto): 200 com a liberacao pendente ou 204 |
 | GET | `/catracas/liberacoes` e `/catracas/liberacoes/{id}` | Historico / status de uma liberacao (`pendente`, `confirmada`, `expirada`) |
@@ -78,7 +82,6 @@ Content-Type: application/json
 | GET | `/dispositivos/estacoes/{id}/logs` | Syslog da estacao: passagens, liberacoes manuais e eventos do totem |
 | POST | `/dispositivos/estacoes/{id}/ping` | Ultimo contato do totem e latencia da face_api |
 | POST | `/dispositivos/estacoes/{id}/sincronizar-facial` | Pede para a face_api reler as fotos agora (502 se ela nao responder) |
-| POST | `/dispositivos/estacoes/{id}/testar-giro` e `.../reiniciar` | 501: dependem do rele da catraca, que o totem ainda nao aciona |
 | GET / POST | `/dispositivos/bloqueio-geral` | Estado / ativa (`{"ativo": true}`) ou desativa (`{"ativo": false}`) o bloqueio geral |
 
 ### Monitoramento de dispositivos
@@ -88,7 +91,7 @@ Content-Type: application/json
 - **Reconhecimento:** `GET /health` da face_api (`FACE_API_URL`): `reconhecendo`, `carregando`, `offline` ou `nao_configurado`.
 - **statusGeral:** `operacional` (totem online e reconhecimento pronto), `sincronizando` (face_api carregando) ou `alerta`.
 - **Bloqueio geral:** gravado na tabela `configuracao` (chave `bloqueio_geral`). Enquanto ativo, a face_api recusa todos os
-  rostos (`motivo: "bloqueio_geral"`) e `POST /catracas/{id}/liberar` responde 409. O travamento fisico depende do rele.
+  rostos (`motivo: "bloqueio_geral"`) e `POST /catracas/{id}/liberar` responde 409.
 
 ```json
 {"id": 1, "nome": "Catraca 01", "local": "Portaria Principal (Entrada A)", "statusGeral": "operacional",
@@ -130,9 +133,8 @@ Todos os erros, inclusive os do proprio Spring (JSON malformado, parametro inval
 | :---: | :--- |
 | 400 | Dados invalidos (CPF sem 11 digitos, nome vazio, foto faltando, status invalido, JSON malformado) |
 | 401 | Sem token, token invalido ou vencido, ou login errado |
-| 404 | Pessoa, catraca ou rota nao encontrada |
+| 404 | Pessoa, estacao ou rota nao encontrada |
 | 409 | CPF ja cadastrado, ou liberacao manual com o bloqueio geral ativo |
-| 501 | Comando de estacao que ainda depende do rele (testar giro, reiniciar) |
 | 502 | face_api nao respondeu ao pedido de sincronizacao |
 | 413 | Foto maior que o limite de upload |
 | 503 | Cloudflare D1 indisponivel |

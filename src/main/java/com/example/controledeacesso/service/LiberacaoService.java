@@ -67,10 +67,50 @@ public class LiberacaoService {
     }
 
     public Catraca cadastrarCatraca(String nome, String local) {
-        if (nome == null || nome.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome da catraca.");
+        return catracaRepository.save(validarNome(nome), validarLocal(local));
+    }
+
+    public Catraca atualizarCatraca(Long id, String nome, String local) {
+        return catracaRepository.update(id, validarNome(nome), validarLocal(local))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estação não encontrada."));
+    }
+
+    /**
+     * Exclui a estacao e o historico de liberacoes dela. Os logs de passagem continuam (aparecem sem
+     * o nome da estacao) e o id nao e reaproveitado (AUTOINCREMENT): um tablet ainda configurado com
+     * ele so deixa de receber liberacoes.
+     */
+    public synchronized void excluirCatraca(Long id) {
+        catracaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estação não encontrada."));
+        pendentesPorCatraca.remove(id);
+        recentesPorId.values().removeIf(l -> id.equals(l.catracaId()));
+        liberacaoRepository.deleteByCatraca(id);
+        catracaRepository.deleteById(id);
+    }
+
+    static final int TAMANHO_MAXIMO_NOME = 60;
+    static final int TAMANHO_MAXIMO_LOCAL = 120;
+
+    private static String validarNome(String nome) {
+        String limpo = limpar(nome);
+        if (limpo == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome da estação.");
         }
-        return catracaRepository.save(nome.trim(), local == null ? null : local.trim());
+        if (limpo.length() > TAMANHO_MAXIMO_NOME) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "O nome da estação pode ter no máximo " + TAMANHO_MAXIMO_NOME + " caracteres.");
+        }
+        return limpo;
+    }
+
+    private static String validarLocal(String local) {
+        String limpo = limpar(local);
+        if (limpo != null && limpo.length() > TAMANHO_MAXIMO_LOCAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "O local pode ter no máximo " + TAMANHO_MAXIMO_LOCAL + " caracteres.");
+        }
+        return limpo;
     }
 
     public synchronized Liberacao liberar(Long catracaId, String operador, String motivo) {

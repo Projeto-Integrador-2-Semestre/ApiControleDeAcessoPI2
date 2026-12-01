@@ -3,6 +3,7 @@ package com.example.controledeacesso.controller;
 import com.example.controledeacesso.dto.PessoaResumoDTO;
 import com.example.controledeacesso.entity.Catraca;
 import com.example.controledeacesso.repositories.CatracaRepository;
+import com.example.controledeacesso.repositories.LiberacaoRepository;
 import com.example.controledeacesso.repositories.PessoaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,11 +23,14 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,6 +52,9 @@ class ApiControllerTest {
 
     @MockitoBean
     private CatracaRepository catracas;
+
+    @MockitoBean
+    private LiberacaoRepository liberacoes;
 
     private String token;
 
@@ -163,13 +170,59 @@ class ApiControllerTest {
     }
 
     @Test
-    void dispositivosExigemLoginEComandosSemReleDao501() throws Exception {
+    void dispositivosExigemLoginEComandosDeHardwareNaoExistem() throws Exception {
         mvc.perform(get("/dispositivos/estacoes")).andExpect(status().isUnauthorized());
-        when(catracas.findById(1L)).thenReturn(Optional.of(new Catraca(1L, "Catraca 01", "Portaria")));
         mvc.perform(post("/dispositivos/estacoes/{id}/testar-giro", 1).header("Authorization", token))
-                .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("relé")));
+                .andExpect(status().isNotFound());
         mvc.perform(post("/dispositivos/estacoes/{id}/ping", 99).header("Authorization", token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Estação não encontrada."));
+    }
+
+    @Test
+    void listaDeEstacoesEAbertaParaOTablet() throws Exception {
+        when(catracas.findAll()).thenReturn(List.of(new Catraca(5L, "Entrada A", "Bloco 1")));
+        mvc.perform(get("/catracas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(5))
+                .andExpect(jsonPath("$[0].nome").value("Entrada A"));
+    }
+
+    @Test
+    void cadastroEdicaoEExclusaoDeEstacaoExigemLogin() throws Exception {
+        String corpo = "{\"nome\":\"Entrada A\",\"local\":\"Bloco 1\"}";
+        mvc.perform(post("/catracas").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/catracas/{id}", 5).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/catracas/{id}", 5)).andExpect(status().isUnauthorized());
+
+        when(catracas.save("Entrada A", "Bloco 1")).thenReturn(new Catraca(5L, "Entrada A", "Bloco 1"));
+        mvc.perform(post("/catracas").contentType(MediaType.APPLICATION_JSON).content(corpo)
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(5));
+
+        when(catracas.update(5L, "Entrada B", null)).thenReturn(Optional.of(new Catraca(5L, "Entrada B", null)));
+        mvc.perform(put("/catracas/{id}", 5).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\" Entrada B \",\"local\":\"  \"}")
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Entrada B"));
+
+        mvc.perform(put("/catracas/{id}", 5).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"\"}")
+                        .header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Informe o nome da estação."));
+
+        when(catracas.findById(5L)).thenReturn(Optional.of(new Catraca(5L, "Entrada B", null)));
+        mvc.perform(delete("/catracas/{id}", 5).header("Authorization", token))
+                .andExpect(status().isNoContent());
+        verify(liberacoes).deleteByCatraca(5L);
+        verify(catracas).deleteById(5L);
+
+        mvc.perform(delete("/catracas/{id}", 99).header("Authorization", token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Estação não encontrada."));
     }

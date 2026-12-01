@@ -63,6 +63,12 @@ public class TelemetriaService {
         }
     }
 
+    /** Descarta contato e eventos de uma estacao excluida. */
+    public void esquecer(long catracaId) {
+        contatos.remove(catracaId);
+        eventos.remove(catracaId);
+    }
+
     public Optional<Contato> ultimoContato(long catracaId) {
         return Optional.ofNullable(contatos.get(catracaId));
     }

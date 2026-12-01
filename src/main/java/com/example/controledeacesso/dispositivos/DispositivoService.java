@@ -29,7 +29,7 @@ import java.util.Optional;
  *  - totem online/offline, ultimo contato e IP: pela consulta periodica do tablet ({@link TelemetriaService});
  *  - reconhecimento: pelo GET /health da face_api (status, rostos em cache, latencia);
  *  - passagens: pela tabela logs (coluna catraca_id).
- * Comandos que dependem do rele da catraca (testar giro, reiniciar) ainda nao existem no totem.
+ * Nao ha catraca fisica: a "catraca" de cada estacao e virtual e o totem (tablet) faz o papel dela.
  */
 @Service
 public class DispositivoService {
@@ -111,13 +111,6 @@ public class DispositivoService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "A face_api não respondeu. Ela pode estar iniciando; tente de novo em instantes.");
         }
-    }
-
-    /** Testar giro / reiniciar: dependem do acionamento fisico da catraca, que o totem ainda nao faz. */
-    public void comandoNaoSuportado(long id, String comando) {
-        catraca(id);
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
-                "O totem ainda não executa \"" + comando + "\": depende do acionamento físico da catraca (relé).");
     }
 
     /** Syslog da estacao: passagens, liberacoes manuais e eventos do totem, mais recentes primeiro. */
